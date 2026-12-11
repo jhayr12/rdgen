@@ -878,6 +878,17 @@ jobs:
           command: |
             curl -i -X POST -H "Content-Type: multipart/form-data" -H "Authorization: Bearer ${{ env.token }}" -F "file=@./signed-apk/${{ env.filename }}-${{ matrix.job.arch }}.apk" ${{ env.apiServer }}/api/save_custom_client
 
+      # Pioneer: take the APKs out of the run itself instead of relying on the
+      # rdgen server to store them.
+      - name: upload apks
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pioneer-android
+          path: signed-apk/*.apk
+          if-no-files-found: warn
+          retention-days: 7
+
   deploy:
     needs: [build-rustdesk-android]
     runs-on: ubuntu-latest
