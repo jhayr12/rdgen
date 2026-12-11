@@ -819,6 +819,19 @@ jobs:
             curl -i -X POST -H "Content-Type: multipart/form-data" -H "Authorization: Bearer ${{ env.token }}" -F "file=@./SignOutput/${{ env.filename }}.exe" ${{ env.apiServer }}/api/save_custom_client
             curl -i -X POST -H "Content-Type: multipart/form-data" -H "Authorization: Bearer ${{ env.token }}" -F "file=@./SignOutput/${{ env.filename }}.msi" ${{ env.apiServer }}/api/save_custom_client || true
 
+      # Pioneer: take the installers out of the run itself instead of relying on
+      # the rdgen server to store them.
+      - name: upload installers
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pioneer-windows
+          path: |
+            SignOutput/*.exe
+            SignOutput/*.msi
+          if-no-files-found: warn
+          retention-days: 7
+
   cleanup:
     needs: [build-for-windows-flutter]
     runs-on: ubuntu-latest
