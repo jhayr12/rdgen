@@ -414,17 +414,31 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
-      # Pioneer: the current windows-2022 image does not put unzip on PATH, so
-      # subosito/flutter-action unpacks nothing and still reports success.
-      - name: Make unzip visible to the flutter action
-        shell: pwsh
+      # Pioneer: windows-2022 no longer ships unzip, so subosito/flutter-action
+      # unpacks nothing and still reports success. It only ever calls
+      # `unzip -q -o <archive> -d <dir>`, so a tar-backed shim is enough.
+      - name: Provide unzip for the flutter action
+        shell: bash
         run: |
-          $dir = "C:\Program Files\Git\usr\bin"
-          if (-not (Test-Path (Join-Path $dir "unzip.exe"))) {
-            throw "unzip.exe not found in Git for Windows"
-          }
-          Add-Content -Path $env:GITHUB_PATH -Value $dir
-          Write-Output "unzip -> $dir"
+          shim="$RUNNER_TEMP/unzip-shim"
+          mkdir -p "$shim"
+          cat > "$shim/unzip" <<'EOF'
+          #!/bin/sh
+          archive=""; dest="."
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift 2 ;;
+              -*) shift ;;
+              *) archive="$1"; shift ;;
+            esac
+          done
+          [ -n "$archive" ] || exit 1
+          mkdir -p "$dest"
+          exec /c/Windows/System32/tar.exe -xf "$archive" -C "$dest"
+          EOF
+          chmod +x "$shim/unzip"
+          echo "$(cygpath -w "$shim")" >> "$GITHUB_PATH"
+          echo "unzip shim -> $shim"
 
       - name: Install flutter
         uses: subosito/flutter-action@v2.12.0 #https://github.com/subosito/flutter-action/issues/277
