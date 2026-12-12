@@ -138,7 +138,10 @@ jobs:
 
       - name: Install dependencies
         run: |
-          sudo apt-get update
+          # The runner image ships a Microsoft apt repo that intermittently
+          # answers 403 and makes apt-get update exit 100 even though the
+          # Ubuntu lists we need were fetched.
+          sudo apt-get update || true
           sudo apt-get install -y \
                clang \
                cmake \
@@ -754,7 +757,7 @@ jobs:
           # The flutter tools gradle plugin is an included build with its own
           # repositories (FAIL_ON_PROJECT_REPOS), so patch it there too.
           FLUTTER_GRADLE="$(dirname "$(dirname "$(which flutter)")")/packages/flutter_tools/gradle"
-          sed -i "s|^        google()|        maven { url '$MIRROR' }\n        google()|" "$FLUTTER_GRADLE/settings.gradle.kts"
+          sed -i "s|^        google()|        maven(\"$MIRROR\")\n        google()|" "$FLUTTER_GRADLE/settings.gradle.kts"
           grep -n 'mavenCentral()\|storage-download\|jcenter' ./flutter/android/settings.gradle ./flutter/android/build.gradle "$FLUTTER_GRADLE/settings.gradle.kts"
           build_apk() {
             for attempt in 1 2 3; do
