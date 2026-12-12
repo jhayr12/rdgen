@@ -622,10 +622,11 @@ jobs:
         run: |
           wget -q https://raw.githubusercontent.com/jhayr12/rdgen/master/.github/patches/pioneer_connection_id.py
           python3 pioneer_connection_id.py .
-          # launcher label: "PioneerRemote" -> "Pioneer Remote"
-          sed -i 's|<string name="app_name">PioneerRemote</string>|<string name="app_name">Pioneer Remote</string>|' \
-            ./flutter/android/app/src/main/res/values/strings.xml || true
-          grep -n 'name="app_name"' ./flutter/android/app/src/main/res/values/strings.xml || true
+          # Launcher label comes from <application android:label>, not from
+          # strings.xml — the earlier strings.xml edit was a no-op.
+          sed -i 's|android:label="PioneerRemote"|android:label="Pioneer Remote"|' \
+            ./flutter/android/app/src/main/AndroidManifest.xml
+          grep -n 'android:label=' ./flutter/android/app/src/main/AndroidManifest.xml
 
       - name: fix connection delay
         continue-on-error: true
@@ -737,6 +738,21 @@ jobs:
           export PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
           # Increase Gradle JVM memory for CI builds
           sed -i "s/org.gradle.jvmargs=-Xmx1024M/org.gradle.jvmargs=-Xmx2g/g" ./flutter/android/gradle.properties
+          # Maven Central answers 429 to the shared runner IPs and kills the
+          # build. Put Google's Maven Central mirror in front of it.
+          MIRROR="https://maven-central.storage-download.googleapis.com/maven2/"
+          sed -i "s|^    mavenCentral()|    maven { url '$MIRROR' }\n    mavenCentral()|" ./flutter/android/settings.gradle
+          sed -i "s|^        mavenCentral()|        maven { url '$MIRROR' }\n        mavenCentral()|" ./flutter/android/settings.gradle
+          sed -i "s|^        google()|        maven { url '$MIRROR' }\n        google()|" ./flutter/android/build.gradle
+          grep -n 'mavenCentral()\|storage-download\|jcenter' ./flutter/android/settings.gradle ./flutter/android/build.gradle
+          build_apk() {
+            for attempt in 1 2 3; do
+              flutter build apk "$@" && return 0
+              echo "::warning::flutter build apk failed (attempt $attempt/3), retrying in 60s"
+              sleep 60
+            done
+            return 1
+          }
           # temporary use debug sign config
           sed -i "s/signingConfigs.release/signingConfigs.debug/g" ./flutter/android/app/build.gradle
           case ${{ matrix.job.target }} in
@@ -748,7 +764,7 @@ jobs:
             #sed -i '/^    - assets\//a\    - assets/custom_.txt' ./flutter/pubspec.yaml
             # build flutter
             pushd flutter
-            flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm64 --split-per-abi
+            build_apk "--${{ matrix.job.reltype }}" --target-platform android-arm64 --split-per-abi
             mv build/app/outputs/flutter-apk/app-arm64-v8a-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             armv7-linux-androideabi)
@@ -759,7 +775,7 @@ jobs:
               #sed -i '/^    - assets\//a\    - assets/custom_.txt' ./flutter/pubspec.yaml
               # build flutter
               pushd flutter
-              flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-arm --split-per-abi
+              build_apk "--${{ matrix.job.reltype }}" --target-platform android-arm --split-per-abi
               mv build/app/outputs/flutter-apk/app-armeabi-v7a-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             x86_64-linux-android)
@@ -770,7 +786,7 @@ jobs:
               #sed -i '/^    - assets\//a\    - assets/custom_.txt' ./flutter/pubspec.yaml
               # build flutter
               pushd flutter
-              flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-x64 --split-per-abi
+              build_apk "--${{ matrix.job.reltype }}" --target-platform android-x64 --split-per-abi
               mv build/app/outputs/flutter-apk/app-x86_64-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
             i686-linux-android)
@@ -781,7 +797,7 @@ jobs:
               #sed -i '/^    - assets\//a\    - assets/custom_.txt' ./flutter/pubspec.yaml
               # build flutter
               pushd flutter
-              flutter build apk "--${{ matrix.job.reltype }}" --target-platform android-x86 --split-per-abi
+              build_apk "--${{ matrix.job.reltype }}" --target-platform android-x86 --split-per-abi
               mv build/app/outputs/flutter-apk/app-x86-${{ matrix.job.reltype }}.apk ../rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.apk
             ;;
           esac
