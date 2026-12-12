@@ -352,6 +352,14 @@ jobs:
           Invoke-WebRequest -Uri https://raw.githubusercontent.com/bryangerlach/rdgen/refs/heads/master/.github/patches/themeColors.py -OutFile themeColors.py
           python themeColors.py
 
+      # Pioneer: remote session ay full screen agad pag bukas.
+      - name: pioneer full screen on remote session
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://raw.githubusercontent.com/jhayr12/rdgen/refs/heads/master/.github/patches/pioneer_fullscreen.py -OutFile pioneer_fullscreen.py
+          python pioneer_fullscreen.py
+          if ($LASTEXITCODE -ne 0) { throw "pioneer fullscreen patch failed" }
+
       - name: Patch remote printer port to spool file
         shell: python
         run: |

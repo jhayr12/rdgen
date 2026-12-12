@@ -628,6 +628,13 @@ jobs:
             ./flutter/android/app/src/main/AndroidManifest.xml
           grep -n 'android:label=' ./flutter/android/app/src/main/AndroidManifest.xml
 
+      # Pioneer: remote session sa Windows ay full screen agad.
+      - name: pioneer full screen on remote session
+        shell: bash
+        run: |
+          wget -q https://raw.githubusercontent.com/jhayr12/rdgen/master/.github/patches/pioneer_fullscreen.py
+          python3 pioneer_fullscreen.py .
+
       - name: fix connection delay
         continue-on-error: true
         if: ${{ env.delayFix == 'true' }}
