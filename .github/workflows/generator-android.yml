@@ -751,7 +751,11 @@ jobs:
           sed -i "s|^    mavenCentral()|    maven { url '$MIRROR' }\n    mavenCentral()|" ./flutter/android/settings.gradle
           sed -i "s|^        mavenCentral()|        maven { url '$MIRROR' }\n        mavenCentral()|" ./flutter/android/settings.gradle
           sed -i "s|^        google()|        maven { url '$MIRROR' }\n        google()|" ./flutter/android/build.gradle
-          grep -n 'mavenCentral()\|storage-download\|jcenter' ./flutter/android/settings.gradle ./flutter/android/build.gradle
+          # The flutter tools gradle plugin is an included build with its own
+          # repositories (FAIL_ON_PROJECT_REPOS), so patch it there too.
+          FLUTTER_GRADLE="$(dirname "$(dirname "$(which flutter)")")/packages/flutter_tools/gradle"
+          sed -i "s|^        google()|        maven { url '$MIRROR' }\n        google()|" "$FLUTTER_GRADLE/settings.gradle.kts"
+          grep -n 'mavenCentral()\|storage-download\|jcenter' ./flutter/android/settings.gradle ./flutter/android/build.gradle "$FLUTTER_GRADLE/settings.gradle.kts"
           build_apk() {
             for attempt in 1 2 3; do
               flutter build apk "$@" && return 0
