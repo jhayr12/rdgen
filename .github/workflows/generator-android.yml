@@ -615,6 +615,18 @@ jobs:
         run: |
           sed -i 's/bind.mainGetLocalOption(key:\s*"show-scam-warning")/"N"/g' ./flutter/lib/mobile/pages/server_page.dart
 
+      # Pioneer: ipakita ang sariling device ID (at set-password button) sa
+      # Connection page, para isang screen lang ang kailangan ng user.
+      - name: pioneer own id on connection page
+        shell: bash
+        run: |
+          wget -q https://raw.githubusercontent.com/jhayr12/rdgen/master/.github/patches/pioneer_connection_id.py
+          python3 pioneer_connection_id.py .
+          # launcher label: "PioneerRemote" -> "Pioneer Remote"
+          sed -i 's|<string name="app_name">PioneerRemote</string>|<string name="app_name">Pioneer Remote</string>|' \
+            ./flutter/android/app/src/main/res/values/strings.xml || true
+          grep -n 'name="app_name"' ./flutter/android/app/src/main/res/values/strings.xml || true
+
       - name: fix connection delay
         continue-on-error: true
         if: ${{ env.delayFix == 'true' }}
