@@ -1,9 +1,9 @@
 """Pioneer: buong remote screen ang makita sa normal (hindi full screen) window.
 
-Ang custom client ay may ``view-style: adaptive`` sa ``override-settings``.
-Ginagamit natin ang fixed value na iyon sa bawat bagong session, kasi ang mga
-dating naka-install ay may naka-save nang ``view_style`` sa
-``config/peers/<id>.toml`` at hindi na iyon madadaig ng default.
+Ang custom client ay may ``view-style: adaptive`` sa ``override-settings``, kaya
+nasa ``OVERWRITE_DISPLAY_SETTINGS`` ito. Iyon ang pinakamalakas na source: hindi
+ito nadadaig ng naka-save na ``view_style`` sa ``config/peers/<id>.toml`` ng mga
+dating install, at hindi rin nadadaig ng user default.
 
 Idempotent: kapag na-patch na, wala nang gagawin.
 
@@ -21,9 +21,12 @@ ANCHOR = """        let config = self.load_config();
 """
 
 INSERT = """        // Pioneer: fit the whole remote screen in a normal window.
-        if crate::ui_interface::is_option_fixed(config::keys::OPTION_VIEW_STYLE) {
-            self.config.view_style =
-                config::UserDefaultConfig::load().get(config::keys::OPTION_VIEW_STYLE);
+        if let Ok(settings) = config::OVERWRITE_DISPLAY_SETTINGS.read() {
+            if let Some(view_style) = settings.get(config::keys::OPTION_VIEW_STYLE) {
+                if !view_style.is_empty() {
+                    self.config.view_style = view_style.clone();
+                }
+            }
         }
 """
 
