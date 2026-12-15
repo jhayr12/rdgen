@@ -11,6 +11,24 @@ The rdgen client generator is integrated into my fork of the [rustdesk-api](http
 
 If you would prefer to build rustdesk on your own computer, check out the [DVForge](https://github.com/VenimK/DVForge) project.
 
+## Official RustDesk client (manual server setup)
+
+If you want the official signed RustDesk client (passes Smart App Control / SmartScreen), download from:
+
+- https://github.com/rustdesk/rustdesk/releases/tag/1.5.5
+- Windows x64 MSI: https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-x86_64.msi
+- Windows x64 EXE: https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-x86_64.exe
+- Windows x86 (Sciter) MSI: https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-x86-sciter.msi
+
+Manual server config (Settings > Network):
+
+```text
+ID Server    : rustdesk.pioneerph.com
+Relay Server : rustdesk.pioneerph.com
+API Server   : https://rustdesk.pioneerph.com
+Key          : N5kFNPuSnI8gXsApZBjiULgKRikqpqAnbqONiy6RMZs=
+```
+
 ## Features
 
 - Embed server and key into client
